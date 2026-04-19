@@ -1,0 +1,150 @@
+# Gym Management System Implementation Plan
+
+This implementation plan outlines the initial phase of the Gym Management System, focusing on Step 1 as requested: **Database schema + backend setup**.
+
+## System Architecture Overview
+
+*   **Frontend**: React (Functional Components & Hooks), Tailwind CSS, Axios, Chart.js.
+*   **Backend**: Python FastAPI, RESTful APIs, JWT Authentication, SQLAlchemy (ORM).
+*   **Database**: MySQL.
+
+## Step 1: Backend & Database Setup
+
+### 1. Folder Structure
+
+We will use a clean, modular architecture for the backend.
+
+```text
+gym_system/
+├── backend/
+│   ├── main.py             # FastAPI entry point
+│   ├── database.py         # DB connection & SessionLocal
+│   ├── models.py           # SQLAlchemy ORM models (tables)
+│   ├── schemas.py          # Pydantic models (request/response validation)
+│   ├── auth.py             # JWT & password hashing logic
+│   ├── routes/             # API Endpoints
+│   │   ├── auth.py
+│   │   ├── users.py
+│   │   ├── membership.py
+│   │   ├── workout.py
+│   │   ├── progress.py
+│   │   ├── attendance.py
+│   │   └── dashboard.py
+│   └── requirements.txt    # Python dependencies
+└── frontend/               # To be developed in later steps
+```
+
+### 2. Database Schema (MySQL Queries)
+
+Before proceeding with the Python models, here is the raw SQL schema to satisfy the relationship requirements:
+
+```sql
+CREATE DATABASE IF NOT EXISTS gym_db;
+USE gym_db;
+
+CREATE TABLE roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    role_name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role_id INT NOT NULL,
+    FOREIGN KEY (role_id) REFERENCES roles(id)
+);
+
+CREATE TABLE plans (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    duration_days INT NOT NULL
+);
+
+CREATE TABLE memberships (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    plan_id INT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    status ENUM('active', 'expired', 'cancelled') DEFAULT 'active',
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (plan_id) REFERENCES plans(id)
+);
+
+CREATE TABLE payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_date DATE NOT NULL,
+    status ENUM('success', 'failed', 'pending') DEFAULT 'success',
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE workout_plans (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    trainer_id INT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    FOREIGN KEY (trainer_id) REFERENCES users(id)
+);
+
+CREATE TABLE exercises (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    muscle_group VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE user_workout (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    exercise_id INT NOT NULL,
+    sets INT NOT NULL,
+    reps INT NOT NULL,
+    weight DECIMAL(5, 2) NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (exercise_id) REFERENCES exercises(id)
+);
+
+CREATE TABLE progress_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    weight DECIMAL(5, 2),
+    body_fat DECIMAL(5, 2),
+    date DATE NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE attendance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    check_in_date DATE NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE trainer_member (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    trainer_id INT NOT NULL,
+    member_id INT NOT NULL,
+    FOREIGN KEY (trainer_id) REFERENCES users(id),
+    FOREIGN KEY (member_id) REFERENCES users(id)
+);
+```
+
+### 3. Backend Setup & Models
+
+If approved, the exact implementation will proceed as follows:
+1. Initialize the `backend/` directory in your workspace.
+2. Setup `requirements.txt` with `fastapi`, `uvicorn`, `sqlalchemy`, `pymysql`, `passlib`, `python-jose`, `python-dotenv`.
+3. Scaffold the SQLAlchemy database models (`models.py`) reflecting the schema above.
+4. Set up the foundational routers for Auth, Users, Membership, Workout, Progress, Attendance, and Dashboard.
+
+## Open Questions
+- Do you want me to write raw SQL execution routines, or should I use SQLAlchemy ORM Models (with PyMySQL) to interface with the database? Standard FastAPI practice favors SQLAlchemy, but given you requested the SQL Queries directly, I want to clarify how you'd like the DB queried in code.
+- How would you like your environment variables managed (`.env` file pathing vs existing environment variables in your system)?
+
+## User Review Required
+
+> [!IMPORTANT]
+> Please review the SQL Schema logic above and let me know if it covers your requirements or if you need additional fields. Since you asked to wait for confirmation after laying out Step 1, please provide your go-ahead to write the actual code files for the database schema and backend setup!
